@@ -1,0 +1,1757 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Оборона Від Зомбі: Креативний Арсенал</title>
+    <!-- Завантажуємо Tailwind CSS для стилізації -->
+    <link rel="stylesheet" href="styke.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        // Зомбі-апокаліпсис палітра
+                        'military-dark': '#1a1a1a',      
+                        'military-green': '#4a553a',    
+                        'military-metal': '#8d9491',    
+                        'military-text': '#dee2e6',     
+                        'resource-yellow': '#ffc107',   // Ресурси 
+                        'integrity-red': '#dc3545',     // Цілісність бази
+                        'ui-accent': '#0d6efd',         // Синій акцент 
+                        'boss-purple': '#6f42c1',       // Колір Боса
+                        'zombie-skin': '#556B2F',       // Колір зомбі
+                        'zombie-slow': '#4990e8',       // Колір уповільненого зомбі
+                        'disintegrator-beam': '#ff00ff', // Дезінтегратор
+                        'time-trap-color': '#9333ea',    // Часова Пастка
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    keyframes: {
+                        'pulse-yellow': {
+                            '0%, 100%': { textShadow: '0 0 5px rgba(255, 193, 7, 0.5)' },
+                            '50%': { textShadow: '0 0 15px rgba(255, 193, 7, 1)' },
+                        },
+                        'stat-flash': {
+                           '0%, 100%': { transform: 'scale(1)', color: 'inherit' },
+                           '50%': { transform: 'scale(1.1)', color: '#fff' },
+                        }
+                    },
+                    animation: {
+                        'pulse-yellow': 'pulse-yellow 2s ease-in-out infinite',
+                        'stat-flash': 'stat-flash 0.3s ease-in-out',
+                    }
+                }
+            }
+        }
+    </script>
+   
+
+</head>
+<body class="font-sans flex items-center justify-center min-h-screen p-2 md:p-4">
+
+    <div id="game-container" class="w-full max-w-4xl p-4 md:p-6 rounded-lg text-military-text">
+        
+        <!-- Секція статистики (ПЕРЕМІЩЕНА ВГОРУ ДЛЯ МОБІЛЬНОГО ПЕРЕГЛЯДУ) -->
+        <section id="stats-section" class="bg-military-dark/70 p-3 rounded-md mb-4 border border-military-metal/20 grid grid-cols-3 gap-3">
+            <div class="text-center p-2 bg-military-dark rounded shadow-inner">
+                <p class="text-sm font-light text-military-text/70">💰 Ресурси</p>
+                <p id="gold" class="stat-value text-2xl md:text-3xl font-bold text-resource-yellow">150</p>
+            </div>
+            <div class="text-center p-2 bg-military-dark rounded shadow-inner">
+                <p class="text-sm font-light text-military-text/70">❤️ Цілісність Бази</p>
+                <p id="lives" class="stat-value text-2xl md:text-3xl font-bold text-integrity-red">10</p>
+            </div>
+            <div class="text-center p-2 bg-military-dark rounded shadow-inner">
+                <p class="text-sm font-light text-military-text/70">🌊 Хвиля</p>
+                <p id="wave" class="stat-value text-2xl md:text-3xl font-bold text-ui-accent">0</p>
+            </div>
+        </section>
+
+        <!-- Ігрове Полотно -->
+        <div class="flex justify-center mb-4 relative">
+            <canvas id="gameCanvas" width="800" height="400"></canvas>
+        </div>
+        
+        <!-- Секція дій та покращень -->
+        <section id="actions-section" class="mb-4">
+            <h2 class="text-xl font-semibold mb-3 text-resource-yellow animate-pulse-yellow">ПАНЕЛЬ УПРАВЛІННЯ</h2>
+            
+            <!-- Кнопки розміщення -->
+            <div id="placement-buttons" class="grid grid-cols-4 sm:grid-cols-6 gap-3 mb-4">
+                
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <!-- Секція Покращення -->
+                <div id="upgrade-section" class="md:col-span-2 bg-military-dark/70 p-3 rounded-md border border-military-metal/20 text-center flex flex-col items-center justify-center">
+                    <p id="tower-info" class="text-xs text-military-text/80 mb-2">Натисніть на споруду для вибору.</p>
+                    <div class="w-full grid grid-cols-2 gap-2">
+                        <button id="upgrade-tower-btn" disabled class="action-button bg-gray-600/50 text-white py-2 px-4 rounded-md font-semibold w-full text-sm">
+                            <span id="upgrade-button-text">Покращити</span>
+                            <span id="upgrade-cost-display" class="block text-xs text-resource-yellow/70 mt-1">Ціна: -</span>
+                        </button>
+                        <button id="sell-tower-btn" disabled class="action-button bg-gray-600/50 text-white py-2 px-4 rounded-md font-semibold w-full text-sm">
+                            <span id="sell-button-text">Продати</span>
+                            <span id="sell-value-display" class="block text-xs text-green-400/70 mt-1">Виручка: -</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Управління Хвилею та Швидкістю -->
+                <div class="flex flex-col gap-3">
+                    <button id="start-wave-btn" class="action-button bg-integrity-red btn-red text-white py-3 px-4 rounded-md hover:bg-integrity-red/80 font-bold flex flex-col items-center justify-center w-full">
+                        <span id="wave-button-text" class="text-md">Запустити Хвилю 1</span>
+                        <span class="text-sm font-normal text-military-text/90 mt-1">До бою!</span>
+                    </button>
+                    <button id="toggle-speed-btn" class="action-button bg-ui-accent btn-blue text-white py-2 px-4 rounded-md font-semibold w-full">
+                        Швидкість: x1
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Секція журналу подій -->
+        <section id="log-section">
+            <h2 class="text-lg font-semibold mb-2 text-resource-yellow">Журнал Бойових Дій</h2>
+            <div id="game-log" class="h-20 overflow-y-auto bg-black/50 p-2 rounded-md text-xs leading-relaxed border border-white/10 font-mono">
+                <!-- Повідомлення з'являтимуться тут -->
+            </div>
+        </section>
+
+        <!-- Модальне вікно -->
+        <div id="modal" class="fixed inset-0 bg-black bg-opacity-85 hidden items-center justify-center p-4 z-50">
+            <div class="bg-military-dark p-6 rounded-md border-2 border-military-metal shadow-2xl max-w-sm w-full text-center">
+                <h3 id="modal-title" class="text-2xl font-bold text-resource-yellow mb-4"></h3>
+                <p id="modal-message" class="text-lg text-military-text mb-6"></p>
+                <button id="modal-close-btn" class="action-button bg-integrity-red btn-red text-white py-2 px-6 rounded-md font-semibold">Зрозуміло</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Ігрові константи
+        const CANVAS_WIDTH = 800;
+        const CANVAS_HEIGHT = 400;
+        const TILE_SIZE = 40;
+        
+        let maxBaseLives = 10; // Змінна для максимальних життів
+
+        const BOSS_WAVE_INTERVAL = 10; 
+        const MAX_TOWER_LEVEL = 20;
+        const UPGRADE_COST_BASE = 50;
+        const SELL_REFUND_PERCENTAGE = 0.75;
+
+        // --- НОВІ КРЕАТИВНІ БАШТИ ---
+        const TOWER_DEFINITIONS = {
+            SWARM_HIVE: { name: 'Ройовий Вулик', cost: 100, damage: 5, range: 100, cooldown: 20, color: '#f9a825', icon: '🐝', upgradeDamage: 3, upgradeCooldown: 1 },
+            FOCUS_PRISM: { name: 'Призма Фокусу', cost: 250, damage: 150, range: 300, cooldown: 120, color: '#f0f', icon: '💎', upgradeDamage: 75, upgradeCooldown: 10 },
+            STORM_SPIRIT: { name: 'Дух Шторму', cost: 200, damage: 8, range: 100, cooldown: 10, color: '#03a9f4', icon: '🌪️', chainTargets: 2, upgradeDamage: 4, upgradeCooldown: 0 },
+            ICE_MONOLITH: { name: 'Крижаний Моноліт', cost: 120, damage: 5, range: 150, cooldown: 60, color: '#80deea', icon: '🧊', slowDuration: 180, slowFactor: 0.5, upgradeDuration: 30, upgradeCooldown: 3 },
+            GOLDEN_SLUG: { name: 'Золотий Слизень', cost: 150, damage: 0, range: 0, cooldown: 300, color: '#ffeb3b', icon: '🐌', income: 10, upgradeIncome: 5 },
+            ACID_GEYSER: { name: 'Кислотний Гейзер', cost: 180, damage: 2, range: 80, cooldown: 5, color: '#8bc34a', icon: '🧪', upgradeDamage: 1, dotDuration: 120 },
+            MUSHROOM_DETONATOR: { name: 'Грибо-детонатор', cost: 350, damage: 80, range: 250, cooldown: 180, color: '#e57373', icon: '🍄', upgradeDamage: 40, upgradeCooldown: 10, aoeRadius: 50 },
+            ARCANE_AUTOMATON: { name: 'Магічний Автоматон', cost: 220, damage: 10, range: 150, cooldown: 15, color: '#7e57c2', icon: '🤖', upgradeDamage: 5, upgradeCooldown: 0.5 },
+            EYE_OF_PROVIDENCE: { name: 'Око Провидіння', cost: 400, damage: 100, range: 400, cooldown: 240, color: '#fff176', icon: '👁️', upgradeDamage: 50, upgradeCooldown: 15, aoeRadius: 60, minRange: 100 },
+            VOID_SPEAR: { name: 'Спис Порожнечі', cost: 500, damage: 300, range: 500, cooldown: 300, color: '#311b92', icon: '☄️', upgradeDamage: 150, upgradeCooldown: 20, piercing: 2, upgradePiercing: 1 },
+            TOTEM_OF_INSPIRATION: { name: 'Тотем Натхнення', cost: 300, damage: 0, range: 100, cooldown: 0, color: '#ff7043', icon: '✨', damageBoost: 1.1, upgradeRange: 10 },
+            SINGULARITY_BOMB: { name: 'Сингулярна Бомба', cost: 200, damage: 1, range: 120, cooldown: 200, color: '#5c6bc0', icon: '🌀', upgradeCooldown: 15, stunDuration: 90, aoeRadius: 60 },
+            
+            WORLD_TREE_HEART: { name: 'Серце Світодерева', cost: 400, damage: 0, range: 0, cooldown: 0, color: '#66bb6a', icon: '🌳', maxLivesBonus: 5, upgradeBonus: 2 },
+            GRAVITY_WELL: { name: 'Гравітаційний Колодязь', cost: 380, damage: 5, range: 100, cooldown: 10, color: '#455a64', icon: '⚫', pullForce: 0.1, aoeRadius: 100, upgradePull: 0.05 },
+            DECAY_BEAM: { name: 'Промінь Розпаду', cost: 600, damage: 200, range: 400, cooldown: 200, color: '#757575', icon: '⚛️', piercing: 3, upgradeDamage: 100, upgradePiercing: 1 },
+            FOUNTAIN_OF_LIFE: { name: 'Фонтан Життя', cost: 280, damage: 0, range: 150, cooldown: 300, color: '#4fc3f7', icon: '💧', healAmount: 1, upgradeHeal: 0.5 },
+            ORBITAL_JUDGE: { name: 'Орбітальний Суддя', cost: 700, damage: 500, range: 9999, cooldown: 400, color: '#ffca28', icon: '🛰️', aoeRadius: 100, upgradeDamage: 250, upgradeCooldown: 20 },
+            
+            // --- СУПЕР-БАШТИ ---
+            GIANTS_HAND: { name: 'Рука Гіганта', cost: 1200, damage: 5000, range: 9999, cooldown: 500, color: '#bcaaa4', icon: '👊', upgradeDamage: 2500, upgradeCooldown: 25 },
+            CHRONO_ANOMALY: { name: 'Хроно-аномалія', cost: 1500, damage: 0, range: 200, cooldown: 600, color: '#9575cd', icon: '⏳', stunDuration: 180, aoeRadius: 200, upgradeDuration: 30, upgradeCooldown: 30 },
+            DREAM_FACTORY: { name: 'Фабрика Грез', cost: 2000, damage: 0, range: 0, cooldown: 0, color: '#f06292', icon: '🏭', incomeAmount: 50, incomeRate: 300, upgradeIncome: 25, upgradeRate: 15 },
+        };
+        
+        // Стан гри
+        let gold = 150;
+        let lives = maxBaseLives;
+        let wave = 0;
+        let isWaveActive = false;
+        let isGameOver = false;
+        let isPlacingTower = false; 
+        let currentTowerTypeToPlace = 'SWARM_HIVE'; // Дефолтний тип
+        let selectedTower = null;
+        let gameSpeed = 1;
+        let frameCount = 0;
+
+        // Ігрові об'єкти
+        const enemies = [];
+        const towers = [];
+        const projectiles = [];
+        const particles = []; // Для ефектів
+        let logMessages = [];
+        const maxLogLength = 5;
+
+        // Посилання на DOM
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const goldEl = document.getElementById('gold');
+        const livesEl = document.getElementById('lives');
+        const waveEl = document.getElementById('wave');
+        const placementButtonsContainer = document.getElementById('placement-buttons');
+        const startWaveBtn = document.getElementById('start-wave-btn');
+        const gameLogEl = document.getElementById('game-log');
+
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modal-title');
+        const modalMessage = document.getElementById('modal-message');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
+        
+        const waveButtonTextEl = document.getElementById('wave-button-text');
+        
+        const upgradeTowerBtn = document.getElementById('upgrade-tower-btn');
+        const upgradeButtonTextEl = document.getElementById('upgrade-button-text');
+        const upgradeCostDisplayEl = document.getElementById('upgrade-cost-display');
+        const towerInfoEl = document.getElementById('tower-info');
+        const sellTowerBtn = document.getElementById('sell-tower-btn');
+        const sellValueDisplayEl = document.getElementById('sell-value-display');
+
+
+        // Визначення шляху (координати центру клітинок)
+        const path = [
+            {x: 0, y: 3.5}, {x: 4, y: 3.5}, {x: 4, y: 7.5}, {x: 16, y: 7.5}, {x: 16, y: 1.5}, 
+            {x: 12, y: 1.5}, {x: 12, y: 5.5}, {x: 8, y: 5.5}, {x: 8, y: 1.5}, {x: 10, y: 1.5}
+        ];
+        
+        // --- Управління UI та Журналом ---
+
+        function showModal(title, message, callback) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            
+            modalCloseBtn.onclick = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                if (callback) callback();
+            };
+        }
+
+        function logMessage(message, type = 'info') {
+            const date = new Date().toLocaleTimeString();
+            let colorClass = 'text-military-text';
+            if (type === 'success') colorClass = 'text-green-400';
+            if (type === 'error') colorClass = 'text-integrity-red';
+            if (type === 'warning') colorClass = 'text-resource-yellow';
+            if (type === 'boss') colorClass = 'text-boss-purple font-bold'; 
+            if (type === 'income') colorClass = 'text-green-500';
+
+            const logEntry = `<span class="${colorClass}">[${date}] ${message}</span>`;
+            logMessages.unshift(logEntry);
+
+            if (logMessages.length > maxLogLength) {
+                logMessages.pop();
+            }
+
+            gameLogEl.innerHTML = logMessages.join('<br>');
+            gameLogEl.scrollTop = 0;
+        }
+
+        function flashStat(element) {
+            element.classList.add('stat-flash');
+            setTimeout(() => element.classList.remove('stat-flash'), 300);
+        }
+
+        function updateUI() {
+            if (goldEl.textContent !== gold.toFixed(0)) flashStat(goldEl);
+            if (livesEl.textContent !== lives.toFixed(0) && lives < parseInt(livesEl.textContent)) flashStat(livesEl);
+
+            goldEl.textContent = gold.toFixed(0);
+            livesEl.textContent = lives.toFixed(0);
+            waveEl.textContent = wave;
+            
+            const nextWave = wave + 1;
+            const isBossWave = nextWave % BOSS_WAVE_INTERVAL === 0;
+
+            if (isBossWave && !isWaveActive) {
+                waveButtonTextEl.textContent = `Запустити Хвилю ${nextWave} (БОС ЗОМБІ!)`;
+            } else {
+                 waveButtonTextEl.textContent = isWaveActive ? `Хвиля ${wave} в дії...` : `Запустити Хвилю ${nextWave}`;
+            }
+
+            // Оновлення кнопок розміщення
+            Object.keys(TOWER_DEFINITIONS).forEach(type => {
+                const def = TOWER_DEFINITIONS[type];
+                const btn = document.getElementById(`place-${type.toLowerCase()}-btn`);
+                
+                if (btn) {
+                    btn.disabled = gold < def.cost;
+                    btn.classList.toggle('opacity-50', btn.disabled);
+                    
+                    const isSelected = isPlacingTower && currentTowerTypeToPlace === type;
+                    btn.classList.toggle('ring-2', isSelected);
+                    btn.classList.toggle('ring-orange-500', isSelected);
+                }
+            });
+
+
+            // Оновлення секції покращення
+            if (selectedTower) {
+                const tower = selectedTower;
+                const nextLevel = tower.level + 1;
+                const currentUpgradeCost = UPGRADE_COST_BASE * tower.level;
+                const sellValue = Math.floor(tower.totalCost * SELL_REFUND_PERCENTAGE);
+                
+                let fireRate = 'N/A';
+                if (tower.cooldown > 0 && tower.type !== 'GOLDEN_SLUG' && tower.type !== 'TOTEM_OF_INSPIRATION' && tower.type !== 'WORLD_TREE_HEART' && tower.type !== 'FOUNTAIN_OF_LIFE' && tower.type !== 'DREAM_FACTORY') {
+                    fireRate = (60 / tower.cooldown).toFixed(1); 
+                }
+
+                if (tower.type === 'GOLDEN_SLUG') {
+                    towerInfoEl.innerHTML = `${tower.name} Рівень ${tower.level}<br>Дохід: +${tower.income} за хвилю.`;
+                } else if (tower.type === 'DREAM_FACTORY') {
+                    towerInfoEl.innerHTML = `${tower.name} Рівень ${tower.level}<br>Дохід: +${tower.incomeAmount} кожні ${(tower.incomeRate / 60).toFixed(1)} сек.`;
+                } else if (tower.type === 'TOTEM_OF_INSPIRATION') {
+                    const boostPercent = ((TOWER_DEFINITIONS.TOTEM_OF_INSPIRATION.damageBoost + (tower.level - 1) * 0.02) * 100 - 100).toFixed(0);
+                    towerInfoEl.innerHTML = `${tower.name} Рівень ${tower.level}<br>Бонус: +${boostPercent}% шкоди | Дальність: ${tower.range}`;
+                } else if (tower.type === 'WORLD_TREE_HEART') {
+                    const lifeBonus = TOWER_DEFINITIONS.WORLD_TREE_HEART.maxLivesBonus + (tower.level - 1) * TOWER_DEFINITIONS.WORLD_TREE_HEART.upgradeBonus;
+                    towerInfoEl.innerHTML = `${tower.name} Рівень ${tower.level}<br>Бонус Життя: +${lifeBonus} Життів`;
+                } else if (tower.type === 'FOUNTAIN_OF_LIFE') {
+                    const healAmount = TOWER_DEFINITIONS.FOUNTAIN_OF_LIFE.healAmount + (tower.level - 1) * TOWER_DEFINITIONS.FOUNTAIN_OF_LIFE.upgradeHeal;
+                    towerInfoEl.innerHTML = `${tower.name} Рівень ${tower.level}<br>Лікування: ${healAmount.toFixed(1)} Життя/300 тіків`;
+                } else if (tower.type === 'CHRONO_ANOMALY') {
+                    const stunTime = (tower.stunDuration / 60).toFixed(1);
+                    towerInfoEl.innerHTML = `${tower.name} Рівень ${tower.level}<br>Стазис: ${stunTime} сек | Перезарядка: ${(tower.cooldown/60).toFixed(1)} сек`;
+                } else {
+                    towerInfoEl.innerHTML = `Споруда ${tower.name} Рівень ${tower.level}<br>Шкода: ${tower.damage.toFixed(1)} | Дальність: ${tower.range} | Швидкість: ${fireRate}/сек.`;
+                }
+
+                // Кнопка покращення
+                if (tower.level < MAX_TOWER_LEVEL) {
+                    upgradeTowerBtn.disabled = gold < currentUpgradeCost;
+                    upgradeTowerBtn.classList.remove('bg-gray-600/50', 'bg-green-600/50');
+                    upgradeTowerBtn.classList.add(gold >= currentUpgradeCost ? 'bg-green-600' : 'bg-gray-600/50');
+                    upgradeButtonTextEl.textContent = `Покращити до Рівня ${nextLevel}`;
+                    upgradeCostDisplayEl.textContent = `Ціна: ${currentUpgradeCost} Ресурсів`;
+                } else {
+                    upgradeTowerBtn.disabled = true;
+                    upgradeTowerBtn.classList.remove('bg-green-600');
+                    upgradeTowerBtn.classList.add('bg-green-600/50');
+                    upgradeButtonTextEl.textContent = `МАКС. РІВЕНЬ`;
+                    upgradeCostDisplayEl.textContent = `Досягнуто Максимум`;
+                }
+
+                // Кнопка продажу
+                sellTowerBtn.disabled = false;
+                sellTowerBtn.classList.remove('bg-gray-600/50');
+                sellTowerBtn.classList.add('bg-integrity-red', 'btn-red');
+                sellValueDisplayEl.textContent = `Виручка: ${sellValue}`;
+
+            } else {
+                towerInfoEl.textContent = 'Натисніть на споруду для вибору.';
+                upgradeTowerBtn.disabled = true;
+                upgradeTowerBtn.classList.remove('bg-green-600');
+                upgradeTowerBtn.classList.add('bg-gray-600/50');
+                upgradeButtonTextEl.textContent = 'Покращити';
+                upgradeCostDisplayEl.textContent = 'Виберіть ціль';
+
+                sellTowerBtn.disabled = true;
+                sellTowerBtn.classList.remove('bg-integrity-red', 'btn-red');
+                sellTowerBtn.classList.add('bg-gray-600/50');
+                sellValueDisplayEl.textContent = 'Виручка: -';
+            }
+
+            startWaveBtn.disabled = isWaveActive || isGameOver || isPlacingTower; 
+            startWaveBtn.classList.toggle('opacity-50', startWaveBtn.disabled);
+        }
+
+        // --- Класи Ігрових Об'єктів ---
+
+        class Enemy {
+            constructor(waveNumber) {
+                this.x = -TILE_SIZE; 
+                this.y = path[0].y * TILE_SIZE + TILE_SIZE / 2; 
+                this.pathIndex = 0;
+                this.maxHealth = (20 + waveNumber * 5) * 2;
+                this.health = this.maxHealth;
+                this.baseSpeed = 0.5 + waveNumber * 0.05;
+                this.speed = this.baseSpeed;
+                this.size = 15;
+                this.goldValue = 10 + waveNumber * 2;
+                this.isBoss = false;
+                this.slowTimer = 0; 
+                this.slowFactor = 1; 
+                this.stunTimer = 0;
+                this.dotTimer = 0;
+                this.dotDamage = 0;
+                this.bobOffset = Math.random() * Math.PI * 2;
+            }
+
+            draw() {
+                const bob = Math.sin(frameCount * 0.1 + this.bobOffset) * 2;
+                
+                ctx.save();
+                ctx.translate(this.x, this.y + bob);
+
+                // Тінь
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath();
+                ctx.ellipse(0, this.size * 0.8, this.size * 0.8, this.size * 0.3, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Тіло
+                const bodyColor = this.slowTimer > 0 ? '#4990e8' : '#556B2F';
+                ctx.fillStyle = bodyColor;
+                ctx.fillRect(-this.size/2, -this.size, this.size, this.size * 1.5);
+                
+                // Голова
+                ctx.beginPath();
+                ctx.arc(0, -this.size, this.size * 0.6, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Очі
+                ctx.fillStyle = '#dc3545';
+                ctx.beginPath();
+                ctx.arc(-this.size * 0.2, -this.size * 1.1, 2, 0, Math.PI * 2);
+                ctx.arc(this.size * 0.2, -this.size * 1.1, 2, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+                
+                this.drawHealthBar();
+
+                if (this.stunTimer > 0) {
+                    ctx.fillStyle = 'rgba(255, 255, 0, 0.7)';
+                    ctx.font = 'bold 20px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⚡', this.x, this.y - this.size * 2);
+                }
+                if (this.dotTimer > 0) {
+                    for(let i=0; i<3; i++){
+                        particles.push(new Particle(this.x + Math.random()*10-5, this.y + Math.random()*10-5, '#8bc34a', Math.random()*3+1, {x:0, y:-0.2}, 20));
+                    }
+                }
+            }
+            
+            drawHealthBar() {
+                const healthWidth = this.size * 2;
+                const healthHeight = 4;
+                const currentHealthWidth = (this.health / this.maxHealth) * healthWidth;
+                ctx.fillStyle = '#555';
+                ctx.fillRect(this.x - this.size, this.y - this.size - 10, healthWidth, healthHeight);
+                ctx.fillStyle = '#dc3545';
+                ctx.fillRect(this.x - this.size, this.y - this.size - 10, currentHealthWidth, healthHeight);
+            }
+
+            update() {
+                // Оновлення ефектів
+                if (this.stunTimer > 0) {
+                    this.stunTimer--;
+                    return; // Не рухаємося, якщо застанені
+                }
+                if (this.dotTimer > 0) {
+                    this.dotTimer--;
+                    this.health -= this.dotDamage;
+                }
+
+                // Оновлення ефекту уповільнення
+                if (this.slowTimer > 0) {
+                    this.slowTimer--;
+                    this.speed = this.baseSpeed * this.slowFactor;
+                } else {
+                    this.speed = this.baseSpeed;
+                    this.slowFactor = 1;
+                }
+
+                if (this.pathIndex < path.length) {
+                    const targetX = path[this.pathIndex].x * TILE_SIZE + TILE_SIZE / 2;
+                    const targetY = path[this.pathIndex].y * TILE_SIZE + TILE_SIZE / 2;
+                    const dx = targetX - this.x;
+                    const dy = targetY - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < this.speed) {
+                        this.x = targetX;
+                        this.y = targetY;
+                        this.pathIndex++;
+                    } else {
+                        this.x += (dx / distance) * this.speed;
+                        this.y += (dy / distance) * this.speed; 
+                    }
+                }
+            }
+        }
+        
+        class Boss extends Enemy {
+            constructor(waveNumber) {
+                super(waveNumber);
+                this.maxHealth = (500 + waveNumber * 50) * 2; 
+                this.health = this.maxHealth;
+                this.baseSpeed = 0.3 + waveNumber * 0.02; 
+                this.size = 25; // Збільшений розмір
+                this.goldValue = 150 + waveNumber * 20; 
+                this.isBoss = true;
+            }
+
+            draw() {
+                const bob = Math.sin(frameCount * 0.05 + this.bobOffset) * 4;
+
+                ctx.save();
+                ctx.translate(this.x, this.y + bob);
+
+                // Тінь
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.beginPath();
+                ctx.ellipse(0, this.size * 0.8, this.size, this.size * 0.4, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Тіло
+                const bodyColor = this.slowTimer > 0 ? '#4990e8' : '#4a148c';
+                ctx.fillStyle = bodyColor;
+                ctx.fillRect(-this.size, -this.size * 1.5, this.size * 2, this.size * 2);
+                
+                // Голова (Череп)
+                ctx.fillStyle = '#e0e0e0';
+                ctx.beginPath();
+                ctx.arc(0, -this.size * 1.5, this.size * 0.8, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Очі
+                ctx.fillStyle = '#c62828';
+                ctx.beginPath();
+                ctx.arc(-this.size * 0.3, -this.size * 1.6, 4, 0, Math.PI * 2);
+                ctx.arc(this.size * 0.3, -this.size * 1.6, 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+                this.drawHealthBar();
+
+                if (this.stunTimer > 0) {
+                    ctx.fillStyle = 'rgba(255, 255, 0, 0.7)';
+                    ctx.font = 'bold 30px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('⚡', this.x, this.y - this.size * 2.5);
+                }
+                if (this.dotTimer > 0) {
+                    for(let i=0; i<3; i++){
+                        particles.push(new Particle(this.x + Math.random()*15-7.5, this.y + Math.random()*15-7.5, '#8bc34a', Math.random()*4+2, {x:0, y:-0.3}, 30));
+                    }
+                }
+            }
+        }
+
+        class Tower {
+            constructor(spot, type) {
+                const def = TOWER_DEFINITIONS[type];
+                this.x = spot.x * TILE_SIZE;
+                this.y = spot.y * TILE_SIZE;
+                this.type = type;
+                this.name = def.name;
+                this.range = def.range;
+                this.level = 1;
+                this.damage = def.damage; 
+                this.cooldown = def.cooldown; 
+                this.currentCooldown = 0;
+                this.color = def.color;
+                this.icon = def.icon;
+                this.totalCost = def.cost;
+                
+                // Специфічні властивості
+                this.income = def.income || 0;
+                this.incomeAmount = def.incomeAmount || 0;
+                this.incomeRate = def.incomeRate || 0;
+                if (this.type === 'DREAM_FACTORY') {
+                    this.currentCooldown = this.incomeRate;
+                }
+                
+                this.chainTargets = def.chainTargets || 0;
+                this.slowDuration = def.slowDuration || 0;
+                this.damageMultiplier = 1.0;
+                this.gatlingBonus = 0; // для Автоматона
+                this.piercing = def.piercing || 1;
+                this.stunDuration = def.stunDuration || 0;
+                
+                if (this.type === 'WORLD_TREE_HEART') {
+                    const bonus = def.maxLivesBonus;
+                    maxBaseLives += bonus;
+                    lives += bonus;
+                    logMessage(`Серце Світодерева розгорнуто! Макс. життя бази: +${bonus}.`, 'success');
+                }
+            }
+
+            upgrade(upgradeCost) {
+                if (this.level >= MAX_TOWER_LEVEL) return false;
+                const def = TOWER_DEFINITIONS[this.type];
+                
+                this.level++;
+                this.totalCost += upgradeCost;
+                
+                switch(this.type) {
+                    case 'GOLDEN_SLUG':
+                        this.income += def.upgradeIncome;
+                        break;
+                    case 'DREAM_FACTORY':
+                        this.incomeAmount += def.upgradeIncome;
+                        this.incomeRate = Math.max(60, this.incomeRate - def.upgradeRate);
+                        break;
+                    case 'STORM_SPIRIT':
+                        this.damage += def.upgradeDamage;
+                        this.chainTargets++; 
+                        break;
+                    case 'ICE_MONOLITH':
+                        this.slowDuration += def.upgradeDuration; 
+                        this.cooldown = Math.max(20, this.cooldown - def.upgradeCooldown);
+                        break;
+                    case 'FOCUS_PRISM':
+                        this.damage += def.upgradeDamage;
+                        this.cooldown = Math.max(60, this.cooldown - def.upgradeCooldown); 
+                        break;
+                    case 'TOTEM_OF_INSPIRATION':
+                        this.range += def.upgradeRange;
+                        break;
+                    case 'WORLD_TREE_HEART':
+                        maxBaseLives += def.upgradeBonus;
+                        lives += def.upgradeBonus;
+                        break;
+                    case 'GRAVITY_WELL':
+                        this.range += 5; 
+                        break;
+                    case 'VOID_SPEAR':
+                    case 'DECAY_BEAM':
+                        this.damage += def.upgradeDamage;
+                        this.piercing += def.upgradePiercing || 0;
+                        this.cooldown = Math.max(100, this.cooldown - (def.upgradeCooldown || 5));
+                        break;
+                    case 'FOUNTAIN_OF_LIFE':
+                        this.cooldown = Math.max(100, this.cooldown - 20);
+                        break;
+                    case 'ORBITAL_JUDGE':
+                        this.damage += def.upgradeDamage;
+                        this.cooldown = Math.max(180, this.cooldown - def.upgradeCooldown);
+                        break;
+                    case 'GIANTS_HAND':
+                        this.damage += def.upgradeDamage;
+                        this.cooldown = Math.max(100, this.cooldown - def.upgradeCooldown);
+                        break;
+                    case 'CHRONO_ANOMALY':
+                        this.stunDuration += def.upgradeDuration;
+                        this.cooldown = Math.max(180, this.cooldown - def.upgradeCooldown);
+                        this.range += 10;
+                        break;
+                    default: 
+                        this.damage += def.upgradeDamage;
+                        if (def.upgradeCooldown) {
+                            this.cooldown = Math.max(5, this.cooldown - def.upgradeCooldown);
+                        }
+                        break;
+                }
+                return true;
+            }
+
+            draw() {
+                ctx.save();
+            
+                // Індикатор дальності
+                if (selectedTower === this) {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.range, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+                    ctx.lineWidth = 1;
+                    ctx.setLineDash([5, 5]);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+                }
+            
+                // --- НОВИЙ УНІКАЛЬНИЙ ДИЗАЙН ДЛЯ КОЖНОЇ БАШТИ ---
+                const towerSize = TILE_SIZE / 2.5;
+                ctx.translate(this.x, this.y); // Центруємо малювання на позиції башти
+            
+                switch (this.type) {
+                    case 'SWARM_HIVE':
+                        ctx.fillStyle = this.color;
+                        ctx.beginPath();
+                        for (let i = 0; i < 6; i++) ctx.lineTo(towerSize * Math.cos(i * Math.PI / 3), towerSize * Math.sin(i * Math.PI / 3));
+                        ctx.closePath();
+                        ctx.fill();
+                        const pulse = Math.sin(frameCount * 0.1) * 0.1 + 0.3;
+                        ctx.fillStyle = `rgba(0, 0, 0, ${pulse + 0.4})`;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, towerSize * pulse, 0, Math.PI * 2);
+                        ctx.fill();
+                        break;
+            
+                    case 'FOCUS_PRISM':
+                        ctx.save();
+                        ctx.rotate(frameCount * 0.01);
+                        const gradient = ctx.createRadialGradient(0, 0, 1, 0, 0, towerSize * 1.5);
+                        gradient.addColorStop(0, 'white');
+                        gradient.addColorStop(0.5, this.color);
+                        gradient.addColorStop(1, 'rgba(0,0,0,0)');
+                        ctx.fillStyle = gradient;
+                        ctx.fillRect(-towerSize, -towerSize, towerSize * 2, towerSize * 2);
+                        ctx.restore();
+                        break;
+            
+                    case 'STORM_SPIRIT':
+                        ctx.fillStyle = this.color + '80';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, towerSize, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.strokeStyle = 'white';
+                        for(let i = 0; i < 3; i++) {
+                           ctx.lineWidth = Math.random() * 2 + 1;
+                           ctx.beginPath();
+                           ctx.arc(0,0, towerSize * 0.6, frameCount*0.05 + i*2, frameCount*0.05 + Math.PI/2 + i*2);
+                           ctx.stroke();
+                        }
+                        break;
+            
+                    case 'ICE_MONOLITH':
+                        const gradIce = ctx.createLinearGradient(-towerSize, -towerSize, towerSize, towerSize);
+                        gradIce.addColorStop(0, '#e0f7fa');
+                        gradIce.addColorStop(1, this.color);
+                        ctx.fillStyle = gradIce;
+                        ctx.beginPath();
+                        ctx.moveTo(0, -towerSize * 1.5);
+                        ctx.lineTo(towerSize, 0);
+                        ctx.lineTo(0, towerSize * 1.5);
+                        ctx.lineTo(-towerSize, 0);
+                        ctx.closePath();
+                        ctx.fill();
+                        ctx.strokeStyle = 'white';
+                        ctx.stroke();
+                        break;
+            
+                    case 'GOLDEN_SLUG':
+                        ctx.strokeStyle = this.color;
+                        ctx.lineWidth = 5;
+                        ctx.beginPath();
+                        for(let i=0; i < 100; i++){
+                           const angle = 0.1 * i;
+                           const r = towerSize * 0.01 * i;
+                           ctx.lineTo(r * Math.cos(angle), r * Math.sin(angle));
+                        }
+                        ctx.stroke();
+                        break;
+            
+                    case 'ACID_GEYSER':
+                        ctx.fillStyle = '#333';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, towerSize, 0, Math.PI * 2);
+                        ctx.fill();
+                        const bubbleY = (frameCount % 60) * (towerSize/30) - towerSize;
+                        ctx.fillStyle = this.color;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, towerSize * 0.8, 0, Math.PI * 2);
+                        ctx.fill();
+                        ctx.fillStyle = '#c8e6c9';
+                        ctx.beginPath();
+                        ctx.arc(0, -bubbleY, 3, 0, Math.PI*2);
+                        ctx.fill();
+                        break;
+            
+                    case 'MUSHROOM_DETONATOR':
+                        ctx.fillStyle = '#fbe9e7';
+                        ctx.fillRect(-towerSize / 3, 0, towerSize * 0.66, towerSize);
+                        ctx.fillStyle = this.color;
+                        ctx.beginPath();
+                        ctx.arc(0, 0, towerSize, 0, Math.PI, true);
+                        ctx.fill();
+                        ctx.fillStyle = 'white';
+                        ctx.beginPath(); ctx.arc(-towerSize/2, 0, 3, 0, Math.PI*2); ctx.fill();
+                        ctx.beginPath(); ctx.arc(towerSize/2, 0, 3, 0, Math.PI*2); ctx.fill();
+                        break;
+            
+                    case 'ARCANE_AUTOMATON':
+                        ctx.fillStyle = '#444';
+                        ctx.fillRect(-towerSize, -towerSize, towerSize*2, towerSize*2);
+                        ctx.save();
+                        ctx.rotate(frameCount * 0.05);
+                        ctx.fillStyle = this.color;
+                        ctx.fillRect(-towerSize*0.7, -towerSize*0.7, towerSize*1.4, towerSize*1.4);
+                        ctx.restore();
+                        break;
+                        
+                    case 'EYE_OF_PROVIDENCE':
+                        ctx.fillStyle = '#333';
+                        ctx.beginPath(); ctx.moveTo(0, -towerSize * 1.2); ctx.lineTo(towerSize * 1.4, towerSize * 0.6); ctx.lineTo(-towerSize * 1.4, towerSize * 0.6); ctx.closePath(); ctx.fill();
+                        const eyePulse = Math.sin(frameCount * 0.05) * (towerSize * 0.1) + towerSize * 0.5;
+                        ctx.fillStyle = this.color; ctx.shadowColor = this.color; ctx.shadowBlur = 15;
+                        ctx.beginPath(); ctx.arc(0, 0, eyePulse, 0, Math.PI*2); ctx.fill(); ctx.shadowBlur = 0;
+                        ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(0, 0, eyePulse*0.4, 0, Math.PI*2); ctx.fill();
+                        break;
+            
+                    case 'VOID_SPEAR':
+                        ctx.fillStyle = this.color; ctx.shadowColor = this.color; ctx.shadowBlur = 10;
+                        ctx.beginPath(); ctx.moveTo(0, -towerSize * 1.5); ctx.lineTo(towerSize*0.8, towerSize); ctx.lineTo(-towerSize*0.8, towerSize); ctx.closePath(); ctx.fill();
+                        break;
+            
+                    case 'TOTEM_OF_INSPIRATION':
+                        const auraPulse = Math.sin(frameCount * 0.05) * 5 + 5;
+                        ctx.fillStyle = this.color + '33';
+                        ctx.beginPath();
+                        ctx.arc(0, 0, this.range, 0, Math.PI * 2);
+                        ctx.fill();
+
+                        ctx.fillStyle = this.color; ctx.fillRect(-towerSize/2, -towerSize*1.5, towerSize, towerSize*3);
+                        ctx.strokeStyle = 'black'; ctx.lineWidth = 2; ctx.strokeRect(-towerSize/2, -towerSize*1.5, towerSize, towerSize*3);
+                        ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillStyle = `rgba(255,255,255, ${Math.sin(frameCount*0.1)*0.5 + 0.5})`;
+                        ctx.fillText('✨', 0, 0);
+                        break;
+            
+                    case 'SINGULARITY_BOMB':
+                        ctx.save();
+                        ctx.rotate(-frameCount * 0.02);
+                        ctx.strokeStyle = this.color;
+                        for(let i=0; i<5; i++){
+                           ctx.lineWidth = Math.random() * 3;
+                           ctx.beginPath();
+                           const startAngle = Math.random() * Math.PI * 2;
+                           ctx.arc(0, 0, towerSize * (i/4), startAngle, startAngle + Math.PI/2);
+                           ctx.stroke();
+                        }
+                        ctx.restore();
+                        ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(0, 0, towerSize*0.4, 0, Math.PI*2); ctx.fill();
+                        break;
+            
+                    case 'WORLD_TREE_HEART':
+                        ctx.fillStyle = '#5d4037'; ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI*2); ctx.fill();
+                        ctx.strokeStyle = this.color; ctx.lineWidth = 4; ctx.shadowColor = this.color; ctx.shadowBlur = 10;
+                        for (let i = 0; i < 4; i++) {
+                            ctx.beginPath();
+                            const angle = i * Math.PI / 2 + Math.PI/4;
+                            ctx.moveTo(0,0);
+                            ctx.quadraticCurveTo(Math.cos(angle)*towerSize, Math.sin(angle)*towerSize, Math.cos(angle)*towerSize*2, Math.sin(angle)*towerSize*2);
+                            ctx.stroke();
+                        }
+                        ctx.shadowBlur = 0;
+                        break;
+                        
+                    case 'GRAVITY_WELL':
+                        ctx.fillStyle = 'black'; ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = this.color;
+                        for (let i=0; i<3; i++){
+                           ctx.lineWidth = i+1;
+                           ctx.beginPath();
+                           ctx.arc(0,0, towerSize*(0.4+i*0.2), frameCount*0.01*(i+1), Math.PI*2+frameCount*0.01*(i+1));
+                           ctx.stroke();
+                        }
+                        break;
+
+                    case 'DECAY_BEAM':
+                        ctx.fillStyle = '#212121'; ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = this.color;
+                        ctx.save();
+                        if (this.currentCooldown < 10) ctx.translate(Math.random()*2-1, Math.random()*2-1);
+                        ctx.beginPath(); ctx.arc(0, 0, towerSize * 0.7, 0, Math.PI * 2); ctx.fill();
+                        ctx.restore();
+                        break;
+
+                    case 'FOUNTAIN_OF_LIFE':
+                        ctx.fillStyle = '#bdbdbd'; ctx.beginPath(); ctx.arc(0, towerSize/2, towerSize, 0, Math.PI, false); ctx.fill();
+                        const waterLevel = Math.sin(frameCount*0.05)*towerSize*0.1 + towerSize*0.6;
+                        ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(0, towerSize/2, waterLevel, 0, Math.PI, false); ctx.fill();
+                        break;
+
+                    case 'ORBITAL_JUDGE':
+                        ctx.strokeStyle = this.color; ctx.lineWidth = 1;
+                        ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI * 2); ctx.stroke();
+                        ctx.save();
+                        ctx.rotate(frameCount*0.02);
+                        ctx.beginPath(); ctx.moveTo(-towerSize, 0); ctx.lineTo(towerSize, 0); ctx.stroke();
+                        ctx.beginPath(); ctx.moveTo(0, -towerSize); ctx.lineTo(0, towerSize); ctx.stroke();
+                        ctx.restore();
+                        break;
+                        
+                    case 'GIANTS_HAND':
+                        ctx.fillStyle = this.color; ctx.strokeStyle = 'black'; ctx.lineWidth = 2;
+                        const handY = this.currentCooldown > 10 ? towerSize : Math.sin(frameCount*0.2)*5;
+                        ctx.beginPath();
+                        ctx.rect(-towerSize*0.8, handY, towerSize*1.6, towerSize*1.2);
+                        ctx.fill(); ctx.stroke();
+                        for(let i=0; i<4; i++){
+                            ctx.beginPath();
+                            ctx.rect(-towerSize*0.8 + i*towerSize*0.4, handY-towerSize*0.4, towerSize*0.3, towerSize*0.4);
+                            ctx.fill(); ctx.stroke();
+                        }
+                        break;
+
+                    case 'CHRONO_ANOMALY':
+                        ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = this.color; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI * 2); ctx.stroke();
+                        ctx.save();
+                        ctx.rotate(frameCount * -0.05); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, -towerSize*0.8); ctx.stroke();
+                        ctx.restore();
+                        ctx.save();
+                        ctx.rotate(frameCount * -0.01); ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(0, towerSize*0.5); ctx.stroke();
+                        ctx.restore();
+                        break;
+            
+                    case 'DREAM_FACTORY':
+                        ctx.fillStyle = this.color; ctx.fillRect(-towerSize, 0, towerSize*2, towerSize);
+                        ctx.beginPath(); ctx.moveTo(-towerSize, 0); ctx.lineTo(0, -towerSize); ctx.lineTo(towerSize, 0); ctx.closePath(); ctx.fill();
+                        const smokeX = Math.sin(frameCount*0.02)*5;
+                        ctx.fillStyle = '#f8bbd0'; ctx.beginPath(); ctx.arc(-towerSize*0.5+smokeX, -towerSize*1.5, 5, 0, Math.PI*2); ctx.fill();
+                        break;
+            
+                    default:
+                        ctx.fillStyle = this.color; ctx.beginPath(); ctx.arc(0, 0, towerSize, 0, Math.PI * 2); ctx.fill();
+                        ctx.fillStyle = '#dee2e6'; ctx.font = 'bold 12px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                        ctx.fillText(this.icon, 0, 0);
+                        break;
+                }
+            
+                ctx.restore(); 
+            
+                ctx.fillStyle = this.level === MAX_TOWER_LEVEL ? '#ffc107' : '#dee2e6';
+                ctx.font = 'bold 12px Inter';
+                ctx.textAlign = 'center';
+                ctx.fillText(`Lv${this.level}`, this.x, this.y - towerSize - 5);
+            }
+
+            update() {
+                const nonAttackingTypes = ['GOLDEN_SLUG', 'TOTEM_OF_INSPIRATION', 'WORLD_TREE_HEART'];
+                if (nonAttackingTypes.includes(this.type)) {
+                    return;
+                }
+                
+                if (this.type === 'DREAM_FACTORY') {
+                    this.currentCooldown--;
+                    if (this.currentCooldown <= 0) {
+                        gold += this.incomeAmount;
+                        logMessage(`🏭 Фабрика Грез: +${this.incomeAmount} ресурсів!`, 'income');
+                        this.currentCooldown = this.incomeRate;
+                    }
+                    return;
+                }
+
+                if (this.type === 'GRAVITY_WELL') {
+                    this.applyGravityPull();
+                    return;
+                }
+
+                if (this.type === 'FOUNTAIN_OF_LIFE') {
+                    this.repairBase();
+                    return;
+                }
+                
+                if (this.type === 'CHRONO_ANOMALY') {
+                    if (this.currentCooldown > 0) {
+                        this.currentCooldown--;
+                        return;
+                    }
+                    this.shootTimeTrap();
+                    this.currentCooldown = this.cooldown;
+                    return;
+                }
+
+                if (this.currentCooldown > 0) {
+                    this.currentCooldown--;
+                    const target = this.findTarget();
+                    if (!target && this.type === 'ARCANE_AUTOMATON') this.gatlingBonus = 0;
+                    return;
+                }
+
+                if (this.type === 'ACID_GEYSER') {
+                    this.shootFlamethrower();
+                    this.currentCooldown = this.cooldown;
+                    return;
+                }
+
+                const target = this.findTarget();
+                if (target) {
+                    this.shoot(target);
+                    const def = TOWER_DEFINITIONS[this.type];
+                    if (this.type === 'ARCANE_AUTOMATON') {
+                        this.gatlingBonus = Math.min(this.gatlingBonus + 1, 30);
+                        this.currentCooldown = Math.max(1, this.cooldown - this.gatlingBonus * (def.upgradeCooldown || 0.5));
+                    } else {
+                        this.currentCooldown = this.cooldown;
+                    }
+                } else if (this.type === 'ARCANE_AUTOMATON') {
+                    this.gatlingBonus = 0;
+                }
+            }
+            
+            applyGravityPull() {
+                const def = TOWER_DEFINITIONS.GRAVITY_WELL;
+                const currentPull = def.pullForce + (this.level - 1) * def.upgradePull;
+                
+                enemies.forEach(enemy => {
+                    const dx = this.x - enemy.x;
+                    const dy = this.y - enemy.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance <= this.range && distance > 10) { // Не затягувати в центр
+                        enemy.x += (dx / distance) * currentPull;
+                        enemy.y += (dy / distance) * currentPull;
+                    }
+                });
+            }
+
+            repairBase() {
+                if (this.currentCooldown === 0) {
+                    if (lives < maxBaseLives) {
+                        const def = TOWER_DEFINITIONS.FOUNTAIN_OF_LIFE;
+                        const healAmount = def.healAmount + (this.level - 1) * def.upgradeHeal;
+                        lives = Math.min(maxBaseLives, lives + healAmount);
+                        logMessage(`Фонтан Життя відновив +${healAmount.toFixed(1)} життя бази.`, 'income');
+                        this.currentCooldown = this.cooldown;
+                    }
+                } else {
+                    this.currentCooldown--;
+                }
+            }
+            
+            shootTimeTrap() {
+                let enemiesStunned = 0;
+                enemies.forEach(enemy => {
+                    const dx = enemy.x - this.x;
+                    const dy = enemy.y - this.y;
+                    if (Math.sqrt(dx * dx + dy * dy) <= this.range) {
+                        enemy.stunTimer = this.stunDuration;
+                        enemiesStunned++;
+                    }
+                });
+                if (enemiesStunned > 0) {
+                    logMessage(`⏳ Хроно-аномалія: ${enemiesStunned} ворогів зупинено на ${(this.stunDuration / 60).toFixed(1)} сек!`, 'boss');
+                    for(let i=0; i<30; i++) {
+                        particles.push(new Particle(this.x, this.y, this.color, Math.random() * 3, { x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5 }, 60));
+                    }
+                }
+            }
+
+            findTarget() {
+                let bestTarget = null;
+                let highestPathIndex = -1;
+                let bestDistance = Infinity; 
+                let highestHealth = -1;
+
+                if (this.type === 'GIANTS_HAND') {
+                    for (const enemy of enemies) {
+                        if (enemy.isBoss && enemy.health > highestHealth) {
+                            highestHealth = enemy.health;
+                            bestTarget = enemy;
+                        }
+                    }
+                    if (bestTarget) return bestTarget;
+                }
+                
+                for (const enemy of enemies) {
+                    const dx = enemy.x - this.x;
+                    const dy = enemy.y - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance <= this.range) {
+                        if (this.type === 'EYE_OF_PROVIDENCE' && distance < TOWER_DEFINITIONS.EYE_OF_PROVIDENCE.minRange) {
+                            continue;
+                        }
+                        if (enemy.pathIndex > highestPathIndex) {
+                            highestPathIndex = enemy.pathIndex;
+                            bestTarget = enemy;
+                            bestDistance = distance;
+                        } else if (enemy.pathIndex === highestPathIndex && distance < bestDistance) {
+                            bestTarget = enemy;
+                            bestDistance = distance;
+                        }
+                    }
+                }
+                return bestTarget;
+            }
+
+            shoot(target) {
+                const finalDamage = this.damage * this.damageMultiplier;
+
+                if (this.type === 'STORM_SPIRIT') {
+                    this.shootTesla(target, finalDamage);
+                } else {
+                    projectiles.push(new Projectile(this.x, this.y, target, finalDamage, this.type, this.color));
+                }
+            }
+            
+            shootFlamethrower() {
+                const def = TOWER_DEFINITIONS.ACID_GEYSER;
+                const target = this.findTarget();
+                if (!target) return;
+
+                const angleToTarget = Math.atan2(target.y - this.y, target.x - this.x);
+
+                for (const enemy of enemies) {
+                    const dx = enemy.x - this.x;
+                    const dy = enemy.y - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance <= this.range) {
+                        const angleToEnemy = Math.atan2(dy, dx);
+                        let angleDiff = Math.abs(angleToTarget - angleToEnemy);
+                        if (angleDiff > Math.PI) angleDiff = 2 * Math.PI - angleDiff;
+                        
+                        if (angleDiff < Math.PI / 4) {
+                            enemy.dotDamage = this.damage * this.damageMultiplier;
+                            enemy.dotTimer = def.dotDuration;
+                        }
+                    }
+                }
+            }
+
+            shootTesla(startTarget, damage) {
+                projectiles.push(new Projectile(this.x, this.y, startTarget, damage, this.type, this.color));
+                
+                let currentTarget = startTarget;
+                const hitEnemies = [startTarget];
+                
+                for (let i = 0; i < this.chainTargets; i++) {
+                    let nextTarget = null;
+                    let closestDistance = Infinity;
+
+                    for (const enemy of enemies) {
+                        if (!hitEnemies.includes(enemy)) {
+                            const dx = enemy.x - currentTarget.x;
+                            const dy = enemy.y - currentTarget.y;
+                            const distance = Math.sqrt(dx * dx + dy * dy);
+                            
+                            if (distance < 60 && distance < closestDistance) { 
+                                closestDistance = distance;
+                                nextTarget = enemy;
+                            }
+                        }
+                    }
+
+                    if (nextTarget) {
+                        projectiles.push(new Projectile(currentTarget.x, currentTarget.y, nextTarget, damage, 'STORM_SPIRIT_CHAIN', this.color));
+                        hitEnemies.push(nextTarget);
+                        currentTarget = nextTarget;
+                    } else {
+                        break; 
+                    }
+                }
+            }
+        }
+
+        class Projectile {
+            constructor(x, y, target, damage, type, color) {
+                this.x = x;
+                this.y = y;
+                this.target = target;
+                this.damage = damage;
+                this.type = type;
+                this.color = color;
+                this.life = 100;
+
+                const def = TOWER_DEFINITIONS[type] || {};
+                this.speed = ['FOCUS_PRISM', 'VOID_SPEAR', 'DECAY_BEAM'].includes(type) ? 20 : 
+                             ['ORBITAL_JUDGE', 'GIANTS_HAND'].includes(type) ? 5 : 8;
+                this.size = ['FOCUS_PRISM'].includes(type) ? 3 : 
+                            ['ORBITAL_JUDGE', 'GIANTS_HAND'].includes(type) ? 10 : 5;
+                
+                this.slowDuration = type === 'ICE_MONOLITH' ? TOWER_DEFINITIONS.ICE_MONOLITH.slowDuration : 0;
+                this.aoeRadius = def.aoeRadius || 0;
+                this.stunDuration = def.stunDuration || 0;
+                this.piercing = def.piercing || 1; 
+
+                const piercingTypes = ['VOID_SPEAR', 'DECAY_BEAM', 'ORBITAL_JUDGE', 'GIANTS_HAND'];
+                if (piercingTypes.includes(type)) {
+                    this.hitEnemies = [];
+                    const angle = Math.atan2(target.y - y, target.x - x);
+                    this.dx = Math.cos(angle);
+                    this.dy = Math.sin(angle);
+                    
+                    if (type === 'ORBITAL_JUDGE' || type === 'GIANTS_HAND') {
+                        this.targetX = target.x;
+                        this.targetY = target.y;
+                    }
+                }
+            }
+
+            draw() {
+                ctx.save();
+                ctx.fillStyle = this.color || '#ffc107';
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = 10;
+                
+                switch(this.type) {
+                    case 'STORM_SPIRIT':
+                    case 'STORM_SPIRIT_CHAIN':
+                         ctx.strokeStyle = this.color;
+                         ctx.lineWidth = 3;
+                         ctx.beginPath();
+                         ctx.moveTo(this.x, this.y);
+                         ctx.lineTo(this.target.x, this.target.y);
+                         ctx.stroke();
+                         this.life = 0; // Це миттєвий ефект
+                         break;
+                    case 'ICE_MONOLITH':
+                         ctx.beginPath();
+                         ctx.moveTo(this.x, this.y - this.size);
+                         ctx.lineTo(this.x + this.size, this.y);
+                         ctx.lineTo(this.x, this.y + this.size);
+                         ctx.lineTo(this.x - this.size, this.y);
+                         ctx.closePath();
+                         ctx.fill();
+                         break;
+                    case 'VOID_SPEAR':
+                         const angle = Math.atan2(this.dy, this.dx);
+                         ctx.translate(this.x, this.y);
+                         ctx.rotate(angle);
+                         ctx.fillRect(-this.size * 3, -this.size/2, this.size*6, this.size);
+                         break;
+                    default:
+                         ctx.beginPath();
+                         ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                         ctx.fill();
+                         break;
+                }
+
+                ctx.restore();
+            }
+
+            update() {
+                this.life--;
+                if (this.life <= 0) return true;
+
+                const piercingTypes = ['VOID_SPEAR', 'DECAY_BEAM', 'ORBITAL_JUDGE', 'GIANTS_HAND'];
+                if (!this.target && !piercingTypes.includes(this.type)) return true; 
+                
+                if (piercingTypes.includes(this.type)) {
+                    this.x += this.dx * this.speed;
+                    this.y += this.dy * this.speed;
+                    
+                    const isExplosionType = this.type === 'ORBITAL_JUDGE' || this.type === 'GIANTS_HAND';
+                    let targetReached = false;
+
+                    if (isExplosionType) {
+                        const dxToTarget = this.targetX - this.x;
+                        const dyToTarget = this.targetY - this.y;
+                        const distToTarget = Math.sqrt(dxToTarget * dxToTarget + dyToTarget * dyToTarget);
+                        
+                        if (distToTarget < this.speed) {
+                            targetReached = true;
+                            
+                            if (this.type === 'ORBITAL_JUDGE') {
+                                enemies.forEach(enemy => {
+                                    const dist = Math.sqrt(Math.pow(enemy.x - this.targetX, 2) + Math.pow(enemy.y - this.targetY, 2));
+                                    if (dist < TOWER_DEFINITIONS.ORBITAL_JUDGE.aoeRadius) {
+                                        enemy.health -= this.damage;
+                                    }
+                                });
+                                logMessage(`🛰️ Орбітальний Суддя завдав удару!`, 'warning');
+                                for(let i=0; i<50; i++) particles.push(new Particle(this.targetX, this.targetY, this.color, Math.random()*4, {x:(Math.random()-0.5)*8, y:(Math.random()-0.5)*8}, 50));
+
+                            } else if (this.type === 'GIANTS_HAND' && this.target && this.target.health > 0) {
+                                this.target.health -= this.damage;
+                                logMessage(`👊 Рука Гіганта вдарила ціль! -${this.damage} шкоди.`, 'boss');
+                                for(let i=0; i<20; i++) particles.push(new Particle(this.targetX, this.targetY, this.color, Math.random()*4, {x:(Math.random()-0.5)*4, y:(Math.random()-0.5)*4}, 30));
+                            }
+                        }
+                    }
+
+                    if (targetReached) return true;
+
+                    for (const enemy of enemies) {
+                        if (!this.hitEnemies.includes(enemy)) {
+                            const dist = Math.sqrt(Math.pow(enemy.x - this.x, 2) + Math.pow(enemy.y - this.y, 2));
+                            if (dist < enemy.size) {
+                                enemy.health -= this.damage;
+                                this.hitEnemies.push(enemy);
+                                for(let i=0; i<5; i++) particles.push(new Particle(this.x, this.y, this.color, Math.random()*3, {x:(Math.random()-0.5)*2, y:(Math.random()-0.5)*2}, 20));
+                                if (this.hitEnemies.length >= this.piercing) {
+                                    return true;
+                                }
+                            }
+                        }
+                    }
+                    return (this.x < -30 || this.x > CANVAS_WIDTH + 30 || this.y < -30 || this.y > CANVAS_HEIGHT + 30);
+                }
+
+                if (this.target.health <= 0) return true; 
+                
+                const dx = this.target.x - this.x;
+                const dy = this.target.y - this.y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < this.speed) {
+                    this.target.health -= this.damage;
+                    
+                    if (this.slowDuration > 0) {
+                        this.target.slowTimer = this.slowDuration;
+                        this.target.slowFactor = TOWER_DEFINITIONS.ICE_MONOLITH.slowFactor;
+                    }
+                    if (this.aoeRadius > 0) {
+                        for(let i=0; i<30; i++) {
+                            particles.push(new Particle(this.target.x, this.target.y, this.color, Math.random() * 3, { x: (Math.random() - 0.5) * 5, y: (Math.random() - 0.5) * 5 }, 40));
+                        }
+                        enemies.forEach(enemy => {
+                            if (enemy === this.target) return;
+                            const dist = Math.sqrt(Math.pow(enemy.x - this.target.x, 2) + Math.pow(enemy.y - this.target.y, 2));
+                            if (dist < this.aoeRadius) {
+                                if (this.stunDuration > 0) {
+                                    enemy.stunTimer = this.stunDuration;
+                                }
+                                enemy.health -= this.damage * (this.type === 'MUSHROOM_DETONATOR' ? 0.7 : 1); 
+                            }
+                        });
+                        if (this.stunDuration > 0) this.target.stunTimer = this.stunDuration;
+                    }
+                    
+                    return true; 
+                } else {
+                    this.x += (dx / distance) * this.speed;
+                    this.y += (dy / distance) * this.speed;
+                    return false; 
+                }
+            }
+        }
+        
+        class Particle {
+            constructor(x, y, color, size, velocity, life) {
+                this.x = x;
+                this.y = y;
+                this.color = color;
+                this.size = size;
+                this.velocity = velocity;
+                this.life = life;
+                this.initialLife = life;
+            }
+
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.life / this.initialLife;
+                ctx.fillStyle = this.color;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            update() {
+                this.x += this.velocity.x;
+                this.y += this.velocity.y;
+                this.life--;
+                return this.life <= 0;
+            }
+        }
+
+        // --- Функції Рендерингу ---
+
+        function drawPath() {
+            ctx.lineWidth = TILE_SIZE; 
+            ctx.strokeStyle = '#495057'; 
+            ctx.beginPath();
+            ctx.moveTo(0, path[0].y * TILE_SIZE + TILE_SIZE / 2); 
+            path.forEach(p => ctx.lineTo(p.x * TILE_SIZE + TILE_SIZE / 2, p.y * TILE_SIZE + TILE_SIZE / 2));
+            ctx.stroke();
+
+            // Тріщини на дорозі
+            ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+            ctx.lineWidth = 1;
+            for(let i=0; i < 20; i++) {
+                ctx.beginPath();
+                const x = Math.random() * CANVAS_WIDTH;
+                const y = Math.random() * CANVAS_HEIGHT;
+                if (isOnPath(x, y)) {
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(x + (Math.random()-0.5)*20, y + (Math.random()-0.5)*20);
+                    ctx.stroke();
+                }
+            }
+
+            const finishX = path[path.length - 1].x * TILE_SIZE + TILE_SIZE / 2;
+            const finishY = path[path.length - 1].y * TILE_SIZE + TILE_SIZE / 2;
+            ctx.fillStyle = '#343a40'; 
+            ctx.fillRect(finishX - TILE_SIZE, finishY - TILE_SIZE, TILE_SIZE*2, TILE_SIZE*2);
+            ctx.fillStyle = '#ffc107'; 
+            ctx.font = 'bold 16px Inter';
+            ctx.textAlign = 'center';
+            ctx.fillText('БАЗА', finishX, finishY + 5);
+        }
+        
+        function draw() {
+            ctx.clearRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT); 
+            drawPath();
+            towers.forEach(t => t.draw());
+            enemies.forEach(e => e.draw());
+            projectiles.forEach(p => p.draw());
+            particles.forEach(p => p.draw());
+        }
+        
+        function handleUpgradeTower() {
+            if (!selectedTower || isGameOver) return;
+            const tower = selectedTower;
+            const upgradeCost = UPGRADE_COST_BASE * tower.level;
+
+            if (tower.level >= MAX_TOWER_LEVEL) {
+                showModal("Покращення неможливе", "Споруда вже має максимальний рівень.");
+                return;
+            }
+            if (gold < upgradeCost) {
+                showModal("Недостатньо Ресурсів", `Для покращення потрібно ${upgradeCost} ресурсів.`);
+                return;
+            }
+
+            if (tower.upgrade(upgradeCost)) {
+                gold -= upgradeCost;
+                logMessage(`Споруда ${tower.name} покращена до Рівня ${tower.level}.`, 'success');
+                updateUI();
+            }
+        }
+        
+        function handleSellTower() {
+            if (!selectedTower || isGameOver) return;
+            
+            const towerToSell = selectedTower;
+            const refund = Math.floor(towerToSell.totalCost * SELL_REFUND_PERCENTAGE);
+            
+            gold += refund;
+            
+            if (towerToSell.type === 'WORLD_TREE_HEART') {
+                const def = TOWER_DEFINITIONS.WORLD_TREE_HEART;
+                const bonusPerLevel = def.maxLivesBonus + (towerToSell.level - 1) * def.upgradeBonus;
+                maxBaseLives -= bonusPerLevel;
+                lives = Math.min(lives, maxBaseLives);
+                logMessage(`Серце Світодерева продано. Макс. життя бази зменшено на ${bonusPerLevel}.`, 'warning');
+            }
+
+            const index = towers.indexOf(towerToSell);
+            if (index > -1) {
+                towers.splice(index, 1);
+            }
+            
+            logMessage(`Споруда ${towerToSell.name} продана за ${refund} ресурсів.`, 'warning');
+            
+            selectedTower = null;
+            updateUI();
+        }
+
+        function handleEndOfWaveIncome() {
+            const mineTowers = towers.filter(t => t.type === 'GOLDEN_SLUG');
+            if (mineTowers.length > 0) {
+                let totalIncome = 0;
+                mineTowers.forEach(mine => {
+                    totalIncome += mine.income;
+                });
+                gold += totalIncome;
+                logMessage(`Золоті Слизні принесли +${totalIncome} ресурсів за хвилю.`, 'income');
+            }
+        }
+
+        function applySupportBuffs() {
+            towers.forEach(t => t.damageMultiplier = 1.0);
+
+            const supportTowers = towers.filter(t => t.type === 'TOTEM_OF_INSPIRATION');
+            const otherTowers = towers.filter(t => !['TOTEM_OF_INSPIRATION', 'GOLDEN_SLUG', 'WORLD_TREE_HEART', 'FOUNTAIN_OF_LIFE', 'GRAVITY_WELL', 'DREAM_FACTORY'].includes(t.type));
+
+            for (const support of supportTowers) {
+                for (const other of otherTowers) {
+                    const dx = support.x - other.x;
+                    const dy = support.y - other.y;
+                    if (Math.sqrt(dx*dx + dy*dy) <= support.range) {
+                        other.damageMultiplier *= TOWER_DEFINITIONS.TOTEM_OF_INSPIRATION.damageBoost + ((support.level - 1) * 0.02);
+                    }
+                }
+            }
+        }
+
+        // --- Основна Логіка Гри ---
+
+        function update() {
+            if (isGameOver) return;
+
+            applySupportBuffs();
+
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                const enemy = enemies[i];
+                enemy.update();
+
+                if (enemy.pathIndex >= path.length) {
+                    lives--;
+                    enemies.splice(i, 1); 
+                    for(let j=0; j<10; j++) particles.push(new Particle(enemy.x, enemy.y, '#dc3545', Math.random()*3, {x:(Math.random()-0.5)*3, y:(Math.random()-0.5)*3}, 30));
+                    logMessage('Зомбі прорвався! Цілісність бази -1.', 'error');
+                } else if (enemy.health <= 0) {
+                    gold += enemy.goldValue;
+                    for(let j=0; j<10; j++) particles.push(new Particle(enemy.x, enemy.y, '#ffc107', Math.random()*3, {x:(Math.random()-0.5)*3, y:(Math.random()-0.5)*3}, 30));
+                    
+                    if (enemy.isBoss) {
+                        logMessage(`🔥 БОС ЗОМБІ ЗНИЩЕНИЙ! +${enemy.goldValue} ресурсів!`, 'boss');
+                    } else {
+                        // logMessage(`Зомбі знищено! +${enemy.goldValue} ресурсів.`, 'success');
+                    }
+                    enemies.splice(i, 1); 
+                }
+            }
+
+            towers.forEach(t => t.update());
+            for (let i = projectiles.length - 1; i >= 0; i--) {
+                if (projectiles[i].update()) {
+                    projectiles.splice(i, 1);
+                }
+            }
+            for (let i = particles.length - 1; i >= 0; i--) {
+                if (particles[i].update()) {
+                    particles.splice(i, 1);
+                }
+            }
+
+            if (lives <= 0) {
+                isGameOver = true;
+                showModal("Повний Зомбі-Апокаліпсис!", `Вашу базу знищено. Ви протримались до Хвилі ${wave}.`, () => initGame());
+            }
+
+            if (isWaveActive && enemies.length === 0) {
+                isWaveActive = false;
+                logMessage(`Хвиля ${wave} відбита!`, 'warning');
+                handleEndOfWaveIncome();
+                gold += 50 + (wave % BOSS_WAVE_INTERVAL === 0 ? 100 : 0); 
+                updateUI();
+            }
+            updateUI();
+        }
+
+        function gameLoop() {
+            frameCount++;
+            for (let i = 0; i < gameSpeed; i++) {
+                update();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function handleSelectTowerType(type) {
+             const def = TOWER_DEFINITIONS[type];
+            if (gold < def.cost) {
+                showModal("Дія неможлива", `Недостатньо ресурсів. Потрібно ${def.cost} для ${def.name}.`);
+                isPlacingTower = false;
+                selectedTower = null;
+                updateUI();
+                return;
+            }
+            
+            selectedTower = null;
+            
+            if (isPlacingTower && currentTowerTypeToPlace === type) {
+                isPlacingTower = false;
+                logMessage(`Розгортання ${def.name} скасовано.`, 'info');
+            } else {
+                currentTowerTypeToPlace = type;
+                isPlacingTower = true;
+                logMessage(`Режим розгортання: виберіть позицію для ${def.name}.`, 'info');
+            }
+            updateUI();
+        }
+
+        function isOnPath(px, py) {
+            const clearance = TILE_SIZE * 0.8; 
+
+            for (let i = 0; i < path.length - 1; i++) {
+                const p1x = path[i].x * TILE_SIZE + TILE_SIZE / 2;
+                const p1y = path[i].y * TILE_SIZE + TILE_SIZE / 2;
+                const p2x = path[i+1].x * TILE_SIZE + TILE_SIZE / 2;
+                const p2y = path[i+1].y * TILE_SIZE + TILE_SIZE / 2;
+                
+                if (Math.abs(p1x - p2x) < 1) { // Вертикальна лінія
+                    if (px > p1x - clearance && px < p1x + clearance &&
+                        py > Math.min(p1y, p2y) - clearance && py < Math.max(p1y, p2y) + clearance) {
+                        return true;
+                    }
+                } else if (Math.abs(p1y - p2y) < 1) { // Горизонтальна
+                    if (py > p1y - clearance && py < p1y + clearance &&
+                        px > Math.min(p1x, p2x) - clearance && px < Math.max(p1x, p2x) + clearance) {
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function placeTowerAt(e) {
+            e.preventDefault(); 
+            if (isGameOver) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            const clickX = (clientX - rect.left) * scaleX;
+            const clickY = (clientY - rect.top) * scaleY;
+            
+            let towerClicked = false;
+
+            for(const tower of towers) {
+                const dx = clickX - tower.x;
+                const dy = clickY - tower.y;
+                if (Math.sqrt(dx * dx + dy * dy) < TILE_SIZE / 2) { 
+                    selectedTower = tower;
+                    isPlacingTower = false;
+                    logMessage(`Споруда ${tower.name} вибрана.`, 'info');
+                    towerClicked = true;
+                    break;
+                }
+            }
+            
+            if (towerClicked) {
+                 updateUI();
+                 return;
+            }
+            
+            if (isPlacingTower) {
+                const type = currentTowerTypeToPlace;
+                const def = TOWER_DEFINITIONS[type];
+                selectedTower = null;
+                
+                if (isOnPath(clickX, clickY)) {
+                    showModal("Розміщення неможливе", "Не можна будувати на шляху зомбі!");
+                    return;
+                }
+                
+                for (const tower of towers) {
+                    const dx = clickX - tower.x;
+                    const dy = clickY - tower.y;
+                    if (Math.sqrt(dx * dx + dy * dy) < TILE_SIZE) {
+                        showModal("Розміщення неможливе", "Занадто близько до іншої споруди.");
+                        return;
+                    }
+                }
+                
+                if (gold < def.cost) {
+                    showModal("Недостатньо Ресурсів", `Для побудови ${def.name} потрібно ${def.cost} ресурсів.`);
+                    isPlacingTower = false;
+                    updateUI();
+                    return; 
+                }
+                
+                gold -= def.cost;
+                const newSpot = { x: clickX / TILE_SIZE, y: clickY / TILE_SIZE };
+                towers.push(new Tower(newSpot, type));
+                logMessage(`${def.name} розгорнуто! -${def.cost} ресурсів.`, 'success');
+                isPlacingTower = false; 
+            } else {
+                selectedTower = null; 
+            }
+            updateUI();
+        }
+
+        function startWave() {
+            if (isWaveActive || isGameOver) return;
+            if (isPlacingTower) {
+                logMessage("Завершіть розгортання споруди перед початком хвилі!", 'warning');
+                return;
+            }
+            selectedTower = null; 
+            wave++;
+            const isBossWave = wave % BOSS_WAVE_INTERVAL === 0;
+            isWaveActive = true;
+            logMessage(isBossWave ? `🚨 ЗОМБІ-БОС! Наближається важка техніка! Хвиля ${wave}! 🚨` : `Хвиля ${wave} почалась! Зомбі наступають!`, isBossWave ? 'boss' : 'warning');
+            
+            const numEnemies = isBossWave ? 1 : (5 + (wave % BOSS_WAVE_INTERVAL) * 2);
+            let spawnCount = 0;
+
+            const spawner = setInterval(() => {
+                if (spawnCount < numEnemies) {
+                    enemies.push(isBossWave ? new Boss(wave) : new Enemy(wave));
+                    spawnCount++;
+                } else {
+                    clearInterval(spawner);
+                }
+            }, isBossWave ? 1000 : 500); 
+
+            updateUI();
+        }
+
+        function resetGame() {
+            gold = 150;
+            maxBaseLives = 10;
+            lives = maxBaseLives;
+            wave = 0;
+            isWaveActive = false;
+            isGameOver = false;
+            isPlacingTower = false;
+            currentTowerTypeToPlace = 'SWARM_HIVE';
+            selectedTower = null; 
+            gameSpeed = 1;
+            enemies.length = 0;
+            towers.length = 0;
+            projectiles.length = 0;
+            particles.length = 0;
+            logMessages.length = 0;
+        }
+        
+        function setupPlacementButtons() {
+            placementButtonsContainer.innerHTML = ''; 
+            
+            const buttonOrder = [
+                'SWARM_HIVE', 'ACID_GEYSER', 'ARCANE_AUTOMATON', 'FOCUS_PRISM', 'MUSHROOM_DETONATOR', 'EYE_OF_PROVIDENCE', 
+                'STORM_SPIRIT', 'VOID_SPEAR', 'ICE_MONOLITH', 'SINGULARITY_BOMB', 'TOTEM_OF_INSPIRATION', 'GOLDEN_SLUG',
+                'DECAY_BEAM', 'WORLD_TREE_HEART', 'GRAVITY_WELL', 'ORBITAL_JUDGE', 'FOUNTAIN_OF_LIFE',
+                'GIANTS_HAND', 'CHRONO_ANOMALY', 'DREAM_FACTORY'
+            ]; 
+
+            buttonOrder.forEach(type => {
+                if (!TOWER_DEFINITIONS[type]) return;
+                const def = TOWER_DEFINITIONS[type];
+                const button = document.createElement('button');
+                
+                let isSuper = def.cost >= 1200;
+
+                button.style.backgroundColor = def.color;
+                button.style.color = '#fff'; // Білий текст для кращої читабельності на кольорових фонах
+                
+                button.id = `place-${type.toLowerCase()}-btn`;
+                button.className = `action-button py-2 px-1 rounded-md font-bold flex flex-col items-center justify-center text-center text-xs transition-transform transform hover:scale-105 ${isSuper ? 'border-2 border-resource-yellow' : ''}`;
+
+                const nameTextColorClass = isSuper ? 'text-resource-yellow' : 'text-white';
+                
+                button.innerHTML = `
+                    <span class="text-lg">${def.icon}</span>
+                    <span class="text-sm ${nameTextColorClass} font-extrabold">${def.name}</span>
+                    <span class="text-xs font-normal text-resource-yellow/90 mt-1">
+                        ${def.cost}
+                    </span>
+                `;
+                
+                button.addEventListener('click', () => handleSelectTowerType(type));
+                
+                placementButtonsContainer.appendChild(button);
+            });
+        }
+
+        function initGame() {
+            resetGame();
+            logMessage("Системи готові. Побудуйте оборону.", 'info');
+            setupPlacementButtons(); 
+
+            startWaveBtn.addEventListener('click', startWave);
+            upgradeTowerBtn.addEventListener('click', handleUpgradeTower);
+            sellTowerBtn.addEventListener('click', handleSellTower);
+            
+            const toggleSpeedBtn = document.getElementById('toggle-speed-btn');
+            toggleSpeedBtn.addEventListener('click', () => {
+                if (gameSpeed === 1) {
+                    gameSpeed = 2;
+                    toggleSpeedBtn.textContent = 'Швидкість: x2';
+                    toggleSpeedBtn.classList.remove('bg-ui-accent', 'btn-blue');
+                    toggleSpeedBtn.classList.add('bg-resource-yellow', 'btn-yellow', 'text-black');
+                } else {
+                    gameSpeed = 1;
+                    toggleSpeedBtn.textContent = 'Швидкість: x1';
+                    toggleSpeedBtn.classList.remove('bg-resource-yellow', 'btn-yellow', 'text-black');
+                    toggleSpeedBtn.classList.add('bg-ui-accent', 'btn-blue');
+                }
+            });
+
+            canvas.addEventListener('click', placeTowerAt); 
+            canvas.addEventListener('touchstart', placeTowerAt, { passive: false });
+
+            gameLoop();
+            updateUI();
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
+

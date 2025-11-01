@@ -1,0 +1,58 @@
+ /* Стиль для фону (темний, текстурований) */
+        body {
+            background-color: #1a1a1a;
+            background-image: 
+                linear-gradient(rgba(0,0,0,0.6), rgba(0,0,0,0.9)), 
+                url('https://www.transparenttextures.com/patterns/dark-metal.png'); 
+            background-attachment: fixed;
+        }
+        
+        /* Головний контейнер (вигляд металевої панелі управління) */
+        #game-container {
+            background-color: #212529; 
+            border: 2px solid #495057;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.7), inset 0 0 15px rgba(0, 0, 0, 0.6); 
+            border-radius: 0.5rem; 
+        }
+
+        /* Стилі для 3D кнопок дій */
+        .action-button {
+            transition: all 0.1s ease-out;
+            border-radius: 0.5rem;
+            box-shadow: 0 5px 0 0 var(--depth-color, #212529), 0 8px 15px rgba(0, 0, 0, 0.5); 
+            border-bottom: 4px solid var(--depth-color, #212529); 
+        }
+        .action-button:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 0 0 var(--depth-color, #212529), 0 10px 20px rgba(0, 0, 0, 0.6);
+            filter: brightness(1.1);
+        }
+        .action-button:active {
+            transform: translateY(4px); 
+            box-shadow: 0 1px 0 0 var(--depth-color, #212529), 0 2px 5px rgba(0, 0, 0, 0.4); 
+            border-bottom-width: 1px;   
+        }
+        /* Визначення кольору глибини для кнопок */
+        .btn-green { --depth-color: #313824; }
+        .btn-red { --depth-color: #a02834; }
+        .btn-yellow { --depth-color: #b38b05; }
+        .btn-blue { --depth-color: #0c4a92; }
+        .btn-dark { --depth-color: #0f0f0f; }
+
+        /* Стилі для ігрового полотна (асфальт/бетон) */
+        #gameCanvas {
+            background-color: #3e444a; /* Темніший асфальт */
+            border: 2px solid #1a1a1a;
+            border-radius: 4px;
+            touch-action: none; 
+            /* Забезпечуємо адаптивність */
+            width: 100%; 
+            height: auto; 
+            max-width: 800px;
+        }
+        .stat-value {
+            transition: all 0.2s ease;
+        }
+        .stat-flash {
+            animation: stat-flash 0.3s ease-in-out;
+        }
